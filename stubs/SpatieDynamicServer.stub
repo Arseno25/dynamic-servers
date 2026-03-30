@@ -1,0 +1,20 @@
+<?php
+
+namespace Spatie\DynamicServers\Models;
+
+/**
+ * @property string $name
+ * @property string $provider
+ * @property string $type
+ * @property string|null $status
+ * @property \DateTimeInterface|null $status_updated_at
+ * @property \DateTimeInterface|null $created_at
+ * @property \DateTimeInterface|null $reboot_requested_at
+ * @property array<string, mixed>|null $configuration
+ * @property array<string, mixed>|\ArrayObject<int|string, mixed>|null $meta
+ * @property string|null $exception_class
+ * @property string|null $exception_message
+ */
+class Server extends \Illuminate\Database\Eloquent\Model
+{
+}
