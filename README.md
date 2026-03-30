@@ -1,98 +1,73 @@
 # Dynamic Servers
 
-A Filament 5 control plane for `spatie/laravel-dynamic-servers`.
+Filament control plane for `spatie/laravel-dynamic-servers`.
 
-`arseno25/dynamic-servers` adds an operator-facing UI on top of the Spatie engine so teams can inspect fleet state, review queue pressure, adjust desired capacity, and manage plugin settings from Filament.
+`arseno25/dynamic-servers` is a Filament 5 panel plugin that adds an operator-facing control plane on top of `spatie/laravel-dynamic-servers`. It is designed for applications that already use the Spatie engine and want a clean Filament interface for visibility, control, and plugin-level persistence.
 
-## Contents
+This package is not a replacement for the Spatie engine. The engine remains responsible for dynamic server lifecycle orchestration. This package focuses on the panel layer.
 
-- [Why this package exists](#why-this-package-exists)
-- [What it adds](#what-it-adds)
+## Table of Contents
+
+- [Overview](#overview)
+- [What This Package Provides](#what-this-package-provides)
 - [Requirements](#requirements)
 - [Installation](#installation)
+- [Registering the Plugin](#registering-the-plugin)
+- [Published Assets](#published-assets)
+- [Plugin-Owned Tables](#plugin-owned-tables)
+- [Registered Filament Components](#registered-filament-components)
 - [Configuration](#configuration)
-- [Scheduling the engine](#scheduling-the-engine)
-- [Using the plugin](#using-the-plugin)
-- [Permissions](#permissions)
-- [Safety model](#safety-model)
-- [Troubleshooting](#troubleshooting)
-- [Development](#development)
+- [Architecture and Scope](#architecture-and-scope)
+- [Usage Notes](#usage-notes)
 - [License](#license)
 
-## Why this package exists
+## Overview
 
-`spatie/laravel-dynamic-servers` is the lifecycle engine. It decides when servers should be started or stopped and talks to the provider.
+`arseno25/dynamic-servers` adds a Filament-facing control plane for teams operating dynamic infrastructure through `spatie/laravel-dynamic-servers`.
 
-This package does not replace that engine. Instead, it adds the missing control-plane pieces that are useful inside an admin panel:
+It gives you a dedicated panel surface for:
 
-- Filament resource pages for server visibility
-- manual scaling and reconciliation actions
-- queue-pressure and fleet-health widgets
-- plugin-owned settings, policy, and audit-log storage
-- operator-safe actions with confirmations and logging
+- reviewing dynamic server records
+- exposing scaling-related pages in Filament
+- rendering operator-facing monitoring widgets
+- persisting plugin-specific policies, settings, and action logs
 
-## What it adds
+## What This Package Provides
 
-After installation, the plugin registers:
+At a high level, this package provides:
 
-- a **Servers** resource for inspecting dynamic server records
-- a **Scaling control** page for manual reconciliation and queue-based scaling visibility
-- a **Dynamic server settings** page for plugin configuration
-- dashboard widgets for:
-  - active fleet stats
-  - queue pressure chart
-  - server status distribution chart
-  - hanging / stale server visibility
-- plugin-owned database tables for:
-  - `dynamic_server_policies`
-  - `dynamic_server_action_logs`
-  - `dynamic_server_settings`
+- a Filament resource for server records
+- dedicated panel pages for scaling control and plugin settings
+- dashboard widgets for operational visibility
+- plugin-owned database tables for policies, settings, and action logs
 
 ## Requirements
 
 - PHP `^8.2`
-- Laravel app with Filament 5
-- `spatie/laravel-dynamic-servers` configured in the host app
-- a supported provider configuration for the Spatie engine
-
-Package constraints:
-
-- `filament/filament:^5.0`
-- `spatie/laravel-dynamic-servers:^1.1`
-- `spatie/laravel-package-tools:^1.15`
+- Filament 5
+- `spatie/laravel-dynamic-servers`
 
 ## Installation
 
-Install the plugin and the engine:
+Install the plugin:
 
 ```bash
-composer require arseno25/dynamic-servers spatie/laravel-dynamic-servers
+composer require arseno25/dynamic-servers
 ```
 
-Run the installer:
+`spatie/laravel-dynamic-servers` is installed automatically because it is a package dependency of `arseno25/dynamic-servers`.
+
+Run the install command:
 
 ```bash
 php artisan dynamic-servers-plugin:install
 ```
 
-The installer publishes:
+This publishes the package configuration and migrations required by the plugin and the Spatie engine integration.
 
-- `config/dynamic-servers.php`
-- plugin migrations
-- Spatie engine migrations
+## Registering the Plugin
 
-If you want to publish manually:
-
-```bash
-php artisan vendor:publish --provider="Arseno25\DynamicServers\DynamicServersServiceProvider" --tag="dynamic-servers-config"
-php artisan vendor:publish --provider="Arseno25\DynamicServers\DynamicServersServiceProvider" --tag="dynamic-servers-migrations"
-php artisan vendor:publish --provider="Spatie\DynamicServers\DynamicServersServiceProvider" --tag="dynamic-servers-migrations"
-php artisan migrate
-```
-
-## Register the plugin
-
-Register the plugin in your Filament panel provider.
+Register the plugin in your Filament panel provider:
 
 ```php
 use Arseno25\DynamicServers\DynamicServersPlugin;
@@ -109,243 +84,112 @@ public function panel(Panel $panel): Panel
 }
 ```
 
-Use `->id(...)` before attaching the plugin so Filament has a stable panel identifier when resources and pages are registered.
+Key classes:
+
+| Type | Class |
+| --- | --- |
+| Plugin | `Arseno25\DynamicServers\DynamicServersPlugin` |
+| Service provider | `Arseno25\DynamicServers\DynamicServersServiceProvider` |
+
+## Published Assets
+
+### Configuration File
+
+The package publishes:
+
+```text
+config/dynamic-servers.php
+```
+
+### Plugin Migrations
+
+The package includes the following plugin migrations:
+
+- `create_dynamic_server_policies_table`
+- `create_dynamic_server_action_logs_table`
+- `create_dynamic_server_settings_table`
+
+### Manual Publishing
+
+If you want to publish assets manually instead of using the install command:
+
+```bash
+php artisan vendor:publish --provider="Arseno25\\DynamicServers\\DynamicServersServiceProvider" --tag="dynamic-servers-config"
+php artisan vendor:publish --provider="Arseno25\\DynamicServers\\DynamicServersServiceProvider" --tag="dynamic-servers-migrations"
+php artisan vendor:publish --provider="Spatie\\DynamicServers\\DynamicServersServiceProvider" --tag="dynamic-servers-migrations"
+php artisan migrate
+```
+
+## Plugin-Owned Tables
+
+This package owns the following tables:
+
+| Table | Purpose |
+| --- | --- |
+| `dynamic_server_policies` | Stores plugin-side scaling policy data |
+| `dynamic_server_action_logs` | Stores logged panel and operator actions |
+| `dynamic_server_settings` | Stores persisted plugin settings |
+
+## Registered Filament Components
+
+### Resource
+
+- `ServerResource`
+
+### Pages
+
+- `ScalingControl`
+- `DynamicServersSettings`
+
+### Widgets
+
+- `ServerStatsOverview`
+- `QueuePressureWidget`
+- `ServerStatusChartWidget`
+- `HangingServersWidget`
 
 ## Configuration
 
-The published config file is `config/dynamic-servers.php`.
-
-### Provider configuration
-
-This plugin reads provider settings from the same `dynamic-servers` config namespace used by the Spatie engine.
-
-Current default provider block:
+All package configuration is defined through:
 
 ```php
-'providers' => [
-    'up_cloud' => [
-        'class' => UpCloudServerProvider::class,
-        'maximum_servers_in_account' => 20,
-        'required_options' => [
-            'username' => 'UP_CLOUD_USER_NAME',
-            'password' => 'UP_CLOUD_PASSWORD',
-            'disk_image' => 'UP_CLOUD_DISK_IMAGE_UUID',
-        ],
-        'options' => [
-            'username' => env('UP_CLOUD_USER_NAME'),
-            'password' => env('UP_CLOUD_PASSWORD'),
-            'disk_image' => env('UP_CLOUD_DISK_IMAGE_UUID'),
-        ],
-    ],
-],
+config/dynamic-servers.php
 ```
 
-Required environment variables:
+This file is the main integration point for the plugin and should be reviewed together with your `spatie/laravel-dynamic-servers` setup.
 
-| Variable | Purpose |
-| --- | --- |
-| `UP_CLOUD_USER_NAME` | UpCloud API username |
-| `UP_CLOUD_PASSWORD` | UpCloud API password |
-| `UP_CLOUD_DISK_IMAGE_UUID` | image UUID used to provision new servers |
-| `DYNAMIC_SERVERS_UP_CLOUD_MAXIMUM_SERVERS` | provider-side safety limit |
+## Architecture and Scope
 
-If provider credentials are missing, manual scaling actions fail gracefully with a Filament notification instead of crashing at runtime.
+This package has a deliberately narrow scope.
 
-### Plugin settings
+`spatie/laravel-dynamic-servers` remains responsible for:
 
-The plugin stores overridable UI and policy settings in `dynamic_server_settings`.
+- server lifecycle orchestration
+- reconciliation logic
+- provider communication
+- engine-side dynamic server behavior
 
-Key settings include:
+`arseno25/dynamic-servers` is responsible for:
 
-- navigation group
-- widget toggles
-- polling intervals
-- permission names
-- default min / max / desired counts
-- queue metric mode and queue name
-- payload visibility
-- logging enablement
-- dangerous action toggles
+- Filament panel integration
+- operator-facing resources, pages, and widgets
+- plugin-level configuration persistence
+- policy persistence
+- action log persistence
 
-### Defaults and policy
+This separation keeps the infrastructure engine independent from the control-plane UI.
 
-The plugin bootstraps an active policy from config when no policy row exists.
+## Usage Notes
 
-Important defaults:
+This package is best understood as the Filament layer that sits on top of the Spatie engine.
 
-- `defaults.min_servers`
-- `defaults.max_servers`
-- `defaults.desired_servers`
-- `defaults.wait_time_per_server`
-- `defaults.cooldown_seconds`
-- `defaults.queue_metric_mode`
-- `defaults.queue_name`
+A typical host application flow is:
 
-## Scheduling the engine
-
-The plugin UI is only one layer. The host application still needs to schedule the Spatie engine commands.
-
-Typical scheduler entries:
-
-```php
-use Illuminate\Support\Facades\Schedule;
-
-Schedule::command('dynamic-servers:monitor')->everyMinute();
-Schedule::command('dynamic-servers:hanging')->everyFiveMinutes();
-Schedule::command('model:prune', [
-    '--model' => [Spatie\DynamicServers\Models\Server::class],
-])->daily();
-```
-
-What these do:
-
-- `dynamic-servers:monitor` runs your scaling logic and reconciles desired capacity
-- `dynamic-servers:hanging` marks stale lifecycle operations as hanging
-- `model:prune` removes old stopped / errored server rows based on retention config
-
-## Using the plugin
-
-### 1. Configure the engine
-
-The Spatie engine still needs server-type registration and scaling logic in your host app.
-
-Typical flow:
-
-1. define provider credentials
-2. register server types for the engine
-3. define how desired count is calculated
-4. schedule the monitor command
-5. use this plugin for visibility and operator actions
-
-### 2. Review server state
-
-The **Servers** resource shows:
-
-- server name, provider, and type
-- lifecycle status badges
-- IP data when exposed by provider metadata
-- created and status update timestamps
-- diagnostics such as hanging state and latest logged action
-- recent actions tied to the selected server
-
-### 3. Use scaling control
-
-The **Scaling control** page exposes:
-
-- active policy summary
-- queue pressure snapshot
-- desired vs provisioned capacity
-- warnings and recent scaling activity
-- charts for queue pressure and server status distribution
-
-Available header actions:
-
-- **Increase desired**
-- **Decrease desired**
-- **Sync with policy**
-- **Ensure desired count**
-- **Maintenance resync**
-
-These actions update plugin policy state first, then delegate reconciliation to the Spatie engine.
-
-### 4. Manage plugin settings
-
-The **Dynamic server settings** page lets operators update:
-
-- navigation and polling
-- feature toggles
-- permissions
-- policy defaults
-
-Those settings are persisted in the database so teams can tune UI behavior without editing config for every small change.
-
-## Permissions
-
-Default ability names:
-
-- `view_dynamic_servers`
-- `control_dynamic_servers`
-- `manage_dynamic_server_settings`
-- `view_dynamic_server_logs`
-- `dangerous_dynamic_server_actions`
-
-You can override them in `config/dynamic-servers.php` or through the settings page.
-
-## Safety model
-
-The package is intentionally conservative.
-
-- dangerous actions are hidden unless explicitly enabled
-- destructive actions require confirmation
-- action outcomes are written to `dynamic_server_action_logs`
-- provider payload visibility can be disabled
-- delete-record only removes local database rows; it is not a blind infrastructure delete
-- manual scaling is blocked if required provider configuration is incomplete
-
-## Troubleshooting
-
-### Scaling action crashes with provider auth errors
-
-Make sure these values are present:
-
-```env
-UP_CLOUD_USER_NAME=
-UP_CLOUD_PASSWORD=
-UP_CLOUD_DISK_IMAGE_UUID=
-```
-
-Then clear config cache:
-
-```bash
-php artisan optimize:clear
-```
-
-### Plugin pages do not appear in Filament
-
-Check:
-
-- the plugin is registered in the correct panel provider
-- the panel has an `id()` before the plugin is attached
-- the authenticated user has the required abilities
-
-### Buttons are visible but actions are blocked
-
-Review:
-
-- `features.manual_scaling`
-- `safety.allow_dangerous_actions`
-- permission mapping in `permissions.*`
-- provider configuration in `config/dynamic-servers.php`
-
-### No server activity is visible
-
-Verify the host app has actually scheduled the engine commands:
-
-```bash
-php artisan dynamic-servers:monitor
-php artisan dynamic-servers:list
-php artisan dynamic-servers:hanging
-```
-
-## Development
-
-From `packages/dynamic-servers`:
-
-```bash
-composer install
-composer lint
-composer analyse
-composer test
-```
-
-Available scripts:
-
-| Command | Description |
-| --- | --- |
-| `composer lint` | run Pint |
-| `composer analyse` | run PHPStan |
-| `composer test` | run Pest |
-| `composer test:lint` | run Pint in test mode |
+1. install `arseno25/dynamic-servers`
+2. run the package installer or publish assets manually
+3. review and complete the underlying `spatie/laravel-dynamic-servers` configuration
+4. register the Filament plugin
+5. use the registered resource, pages, and widgets inside your panel
 
 ## License
 
